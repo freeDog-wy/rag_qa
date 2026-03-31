@@ -1,0 +1,95 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  output:
+    ansi:
+      enabled: always
+  application:
+    name: rag-qa
+  profiles:
+    active: dev # 默认激活开发环境配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${spring.datasource.url}
+    username: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+  data:
+    redis:
+      host: ${spring.data.redis.host}
+      port: ${spring.data.redis.port}
+      password: ${spring.data.redis.password}
+      database: ${spring.data.redis.database}
+  elasticsearch:
+    uris: http://localhost:9200
+    username: elastic
+    password: ${spring.elasticsearch.password}
+    connection-timeout: 5s
+    socket-timeout: 30s
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: ${spring.rabbitmq.password}
+    virtual-host: /
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: site.elseif.rag_qa.modules.*.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+minio:
+  endpoint: http://localhost:9000
+  bucket-name: rag-docs
+  access-key: ${minio.access-key}
+  secret-key: ${minio.secret-key}
+
+jwt:
+  expire-time: 86400000
+  secret: ${jwt.secret}
+
+zhipu:
+  embedding-model: embedding-3
+  embedding-dimensions: 1024
+  chat-model: GLM-4.7
+  api-key: ${zhipu.api-key}
+
+cohere:
+  rerank-model: rerank-multilingual-v3.0
+  api-key: ${cohere.api-key}
+
+retrieval:
+  vector-top-n: 20
+  keyword-top-n: 20
+  rrf-k: 60
+  rerank-top-n: 10
+  min-score: 0.5
+
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    site.elseif.rag_qa: debug
+    org.springframework.security: info
+    org.springframework.amqp: info
+    org.springframework.data.elasticsearch: info
+    io.minio: warn

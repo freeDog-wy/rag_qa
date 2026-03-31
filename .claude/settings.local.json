@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "WebSearch",
+      "Bash(mvn dependency:tree)",
+      "Bash(./mvnw.cmd clean:*)",
+      "Bash(npm -v)",
+      "Bash(curl -X GET \"http://localhost:9200/document_chunk/_mapping?pretty\" -u elastic:123456)"
+    ]
+  }
+}
