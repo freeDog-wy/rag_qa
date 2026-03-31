@@ -1,0 +1,79 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: mysql-dev
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: rag_qa  # auto create database
+      MYSQL_USER: springboot            # auto create user
+      MYSQL_PASSWORD: 123456
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+      - ./mysql/init-scripts:/docker-entrypoint-initdb.d
+  
+  redis:
+    image: redis:latest
+    container_name: redis-dev
+    restart: always
+    command: redis-server --requirepass "123456" --appendonly yes --maxmemory 256mb
+    ports:
+      - "6379:6379"
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    container_name: elasticsearch-dev
+    restart: always
+    environment:
+      - discovery.type=single-node        # single node mode
+      - xpack.security.enabled=false      # close security authority
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"  # initial_mem 512MB   max_mem 512MB
+      - "ELASTIC_PASSWORD=123456"
+    ports:
+      - "9200:9200"  # http api port  (your code use)
+      - "9300:9300"  # tcp node port (cluster)
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: rabbitmq-dev
+    restart: always
+    ports:
+      # 5672: API port
+      - "5672:5672"
+      # 15672: Web admin console port
+      - "15672:15672"
+    environment:
+      # default admin password
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: 123456
+    # mounted volume
+    # volumes:
+    #   - rabbitmq_data:/var/lib/rabbitmq
+    
+  minio:
+    image: minio/minio:latest
+    container_name: minio-dev
+    restart: always
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"  # API port
+      - "9001:9001"  # Web console port
+    environment:
+      # admin name at leaset 3
+      MINIO_ROOT_USER: admin
+      # atleast 8 
+      MINIO_ROOT_PASSWORD: admin123456
+    # volumes:
+      # dev not persistent
+      # - minio_data:/data
