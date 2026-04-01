@@ -364,10 +364,10 @@ const handleSend = async () => {
             // 关键：让出事件循环，给浏览器时间渲染DOM
             await new Promise(resolve => setTimeout(resolve, 0))
           } catch (e) {
-            console.warn('解析流式数据失败:', line, e)
+            // console.warn('解析流式数据失败:', line, e)
             // 分片JSON不完整的话先缓存，下次拼接
             fullContent += jsonStr
-            aiMessage.content = fullContent
+            aiMessageRef.value.content = fullContent
             scrollToBottom()
             await new Promise(resolve => setTimeout(resolve, 0))
           }

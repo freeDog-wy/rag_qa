@@ -18,13 +18,13 @@
 
 ## 项目简介
 
-RAG-QA 是一套面向企业和个人的**开源知识库智能问答系统**。用户可上传 PDF、Word、Excel 等格式文档，系统自动完成文档解析、分块、向量化，并通过混合检索（向量检索 + 关键词检索）+ Cohere 重排序召回最相关内容，最终由智谱 GLM 大语言模型生成有引用溯源的流式回答。
+RAG-QA 是一套面向企业和个人的**开源知识库智能问答系统**。用户可上传 PDF、Word、Excel 等格式文档，系统自动完成文档解析、分块、向量化，并通过混合检索（向量检索 + 关键词检索）+ BGE 重排序召回最相关内容，最终由智谱 GLM 大语言模型生成有引用溯源的流式回答。
 
 **核心 RAG 链路：**
 ```
 文档上传 → 异步解析（MQ）→ 分块向量化 → 存入 Elasticsearch
                                                       ↓
-用户提问 → 向量检索 + 关键词检索 → RRF 融合 → Cohere 重排序 → GLM 生成回答
+用户提问 → 向量检索 + 关键词检索 → RRF 融合 → BGE 重排序 → GLM 生成回答
 ```
 
 > **适用场景：** 企业内部知识库、技术文档检索、客服知识库、个人文档助手等。
@@ -49,7 +49,7 @@ RAG-QA 是一套面向企业和个人的**开源知识库智能问答系统**。
 - **向量检索**：基于智谱 `embedding-3` 模型（1024 维）的语义相似度检索
 - **关键词检索**：Elasticsearch BM25 全文检索
 - **RRF 融合**：Reciprocal Rank Fusion 多路结果融合排序
-- **Cohere 重排序**：`rerank-multilingual-v3.0` 多语言重排，进一步提升准确率
+- **BGE 重排序**：`bge-reranker-v2-m3` 多语言重排，进一步提升准确率
 - 可配置参数：`vector-top-n`、`keyword-top-n`、`rrf-k`、`rerank-top-n`、`min-score`
 
 ### 🛡️ 系统基础
@@ -67,8 +67,19 @@ RAG-QA 是一套面向企业和个人的**开源知识库智能问答系统**。
 
 **外部 AI 服务：**
 - [智谱 AI（ZhipuAI）](https://open.bigmodel.cn/)：Embedding 向量化（`embedding-3`）& 对话生成（`GLM-4.7`）
-- [Cohere](https://cohere.com/)：多语言重排序（`rerank-multilingual-v3.0`）
+- [BGE](https://doc.dmxapi.cn/)：多语言重排序（`bge-reranker-v2-m3`）
 
+## 前端展示
+- 知识库管理
+![alt text](doc/img/知识库管理.png)
+- 文档管理
+![alt text](doc/img/文档管理.png)
+- 检索增强智能问答示例1
+![alt text](doc/img/对话示例1.png)
+- 检索增强智能问答示例2
+![alt text](doc/img/对话示例2.png)
+- 检索增强智能问答示例3
+![alt text](doc/img/对话示例3.png)
 ---
 
 ## 🛠️ 技术栈
@@ -116,7 +127,7 @@ RAG-QA 是一套面向企业和个人的**开源知识库智能问答系统**。
 | Node.js | 18+ | 前端构建 |
 | Docker & Docker Compose | 24+ | 一键启动中间件（推荐） |
 
-> **外部服务：** 需要自行申请 [智谱 AI API Key](https://open.bigmodel.cn/) 和 [Cohere API Key](https://cohere.com/)，两者均提供免费额度。
+> **外部服务：** 需要自行申请 [智谱 AI API Key](https://open.bigmodel.cn/) 和 [DMXAPI API Key](https://doc.dmxapi.cn/)，两者均提供免费额度。
 
 ---
 
@@ -196,8 +207,11 @@ jwt:
 zhipu:
   api-key: <YOUR_ZHIPU_API_KEY>        # 从 https://open.bigmodel.cn/ 获取
 
-cohere:
-  api-key: <YOUR_COHERE_API_KEY>       # 从 https://cohere.com/ 获取
+dmx:
+  rerank:
+    api-key: ${dmx.rerank.api-key}
+    api-url: https://www.dmxapi.cn/v1/rerank
+    model: bge-reranker-v2-m3-free
 ```
 
 ### 第五步：启动后端
@@ -328,7 +342,7 @@ cd frontend && npm run build
 
 - [ ] 修改所有中间件默认密码（MySQL、Redis、MinIO、RabbitMQ）
 - [ ] 为 JWT 设置足够长度的随机密钥（建议 ≥ 32 位）
-- [ ] 妥善保管 智谱 AI 和 Cohere 的 API Key，切勿提交到代码仓库
+- [ ] 妥善保管 智谱 AI 和 DMXAPI 的 API Key，切勿提交到代码仓库
 - [ ] 配置 HTTPS（通过 Nginx + Let's Encrypt）
 - [ ] 开启 Elasticsearch 安全认证（`xpack.security.enabled=true`）
 - [ ] 定期备份 MySQL 数据和 MinIO 存储桶
@@ -386,7 +400,7 @@ cd frontend && npm run build
 
 [Spring Boot](https://spring.io/projects/spring-boot) · [Vue.js](https://vuejs.org/) · [Element Plus](https://element-plus.org/) · [MyBatis-Plus](https://baomidou.com/) · [Elasticsearch](https://www.elastic.co/) · [MinIO](https://min.io/) · [RabbitMQ](https://www.rabbitmq.com/) · [Apache PDFBox](https://pdfbox.apache.org/) · [Apache POI](https://poi.apache.org/)
 
-感谢 [智谱 AI](https://open.bigmodel.cn/) 和 [Cohere](https://cohere.com/) 提供的 AI 模型服务。
+感谢 [智谱 AI](https://open.bigmodel.cn/) 和 [DMXAPI](https://doc.dmxapi.cn/) 提供的 AI 模型服务。
 
 ---
 

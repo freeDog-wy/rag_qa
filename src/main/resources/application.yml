@@ -78,12 +78,21 @@ cohere:
   rerank-model: rerank-multilingual-v3.0
   api-key: ${cohere.api-key}
 
+# 国内重排序API配置
+dmx:
+  rerank:
+    api-key: ${dmx.rerank.api-key}
+    api-url: https://www.dmxapi.cn/v1/rerank
+    model: bge-reranker-v2-m3-free
+
 retrieval:
   vector-top-n: 20
   keyword-top-n: 20
   rrf-k: 60
   rerank-top-n: 10
   min-score: 0.5
+  # 测试模式：开启后输出详细的检索对比日志
+  test-mode: true
 
 logging:
   config: classpath:logback-spring.xml

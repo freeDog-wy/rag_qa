@@ -72,6 +72,31 @@
         </encoder>
     </appender>
 
+    <!-- 在<configuration>里添加这个appender -->
+    <appender name="RETRIEVAL_TEST_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/retrieval-test.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <FileNamePattern>${LOG_PATH}/retrieval-test.%d{yyyy-MM-dd}.%i.log</FileNamePattern>
+            <MaxHistory>7</MaxHistory> <!-- 保留7天 -->
+            <maxFileSize>50MB</maxFileSize>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>%d{HH:mm:ss.SSS} - %msg%n</pattern> <!-- 简化格式，只看时间和内容 -->
+            <charset>UTF-8</charset>
+        </encoder>
+        <!-- 只输出检索服务的日志 -->
+        <filter class="ch.qos.logback.core.filter.EvaluatorFilter">
+            <evaluator>
+                <expression>logger == "site.elseif.rag_qa.modules.retrieval.service.impl.RetrievalServiceImpl"</expression>
+            </evaluator>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+
+
+
     <!-- 开发环境配置 -->
     <springProfile name="dev">
         <logger name="site.elseif.rag_qa" level="debug" additivity="false">
@@ -91,6 +116,10 @@
             <appender-ref ref="ERROR_FILE"/>
             <appender-ref ref="ALL_FILE"/>
         </root>
+        <!-- 然后在dev环境的logger配置里添加这个appender -->
+        <logger name="site.elseif.rag_qa.modules.retrieval.service.impl.RetrievalServiceImpl" level="info" additivity="true">
+            <appender-ref ref="RETRIEVAL_TEST_FILE"/>
+        </logger>
     </springProfile>
 
     <!-- 生产环境配置 -->
