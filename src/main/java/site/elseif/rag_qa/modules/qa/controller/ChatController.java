@@ -43,4 +43,28 @@ public class ChatController {
         ChatResponseVO response = chatService.chat(request);
         return R.ok(response);
     }
+
+    /**
+     * 中断流式响应
+     */
+    @PostMapping("/stop")
+    public R<Void> stopStream(@RequestBody StopRequest request) {
+        chatService.stopStream(request.getTaskId());
+        return R.ok();
+    }
+
+    /**
+     * 停止请求 DTO
+     */
+    public static class StopRequest {
+        private String taskId;
+
+        public String getTaskId() {
+            return taskId;
+        }
+
+        public void setTaskId(String taskId) {
+            this.taskId = taskId;
+        }
+    }
 }

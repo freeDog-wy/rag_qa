@@ -26,4 +26,10 @@ public interface ChatService {
      * 构建提示词
      */
     String buildPrompt(String question, List<RetrievalResultVO> references);
+
+    /**
+     * 中断流式响应
+     * @param taskId 任务ID
+     */
+    void stopStream(String taskId);
 }

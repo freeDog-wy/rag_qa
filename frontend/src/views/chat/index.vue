@@ -120,9 +120,17 @@
           />
           <div class="input-actions">
             <span class="tip">按 Ctrl+Enter 发送</span>
-            <el-button type="primary" @click="handleSend" :loading="sending">
-              {{ sending ? '思考中...' : '发送' }}
-            </el-button>
+            <template v-if="sending">
+              <el-button type="danger" @click="handleStop">
+                <el-icon><Close /></el-icon>
+                停止生成
+              </el-button>
+            </template>
+            <template v-else>
+              <el-button type="primary" @click="handleSend">
+                发送
+              </el-button>
+            </template>
           </div>
         </div>
       </div>
@@ -134,8 +142,8 @@
 import { ref, onMounted, nextTick, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { User, ChatDotRound, Delete, Document, Plus, Edit } from '@element-plus/icons-vue'
-import { getSessionList, getSessionHistory, sendQuestion, updateSessionTitle, deleteSession } from '@/api/chat'
+import { User, ChatDotRound, Delete, Document, Plus, Edit, Close } from '@element-plus/icons-vue'
+import { getSessionList, getSessionHistory, sendQuestion, updateSessionTitle, deleteSession, stopQuestion } from '@/api/chat'
 import { getKnowledgeBaseDetail } from '@/api/knowledge'
 
 const route = useRoute()
@@ -146,6 +154,7 @@ const kbId = ref(route.params.kbId)
 const kbName = ref('')
 const inputMessage = ref('')
 const sending = ref(false)
+const currentTaskId = ref<string | null>(null) // 当前流式任务的taskId
 const messages = ref<Array<{
   role: 'user' | 'assistant'
   content: string
@@ -311,6 +320,7 @@ const handleSend = async () => {
   const aiMessageRef = toRef(messages.value, messages.value.length-1)
 
   sending.value = true
+  currentTaskId.value = null // 重置taskId
   // console.log(messages)
 
   try {
@@ -349,6 +359,11 @@ const handleSend = async () => {
           if (jsonStr === '') continue;
           try {
             const parsed = JSON.parse(jsonStr)
+            // 第一个事件：taskId
+            if (parsed.taskId && !parsed.finished && !parsed.content) {
+              currentTaskId.value = parsed.taskId
+              continue
+            }
             if (parsed.finished) {
               sources = parsed.references || []
               aiMessageRef.value.sources = sources
@@ -377,6 +392,7 @@ const handleSend = async () => {
 
     aiMessage.streaming = false
     sending.value = false
+    currentTaskId.value = null
     scrollToBottom()
 
     // 刷新会话列表（新会话会出现在列表中）
@@ -387,9 +403,25 @@ const handleSend = async () => {
     }
   } catch (error: any) {
     sending.value = false
+    currentTaskId.value = null
     aiMessage.streaming = false
     aiMessage.content = '抱歉，回答生成失败，请稍后重试。'
     ElMessage.error(error.message || '发送失败')
+  }
+}
+
+// 停止生成
+const handleStop = async () => {
+  if (!currentTaskId.value) {
+    ElMessage.warning('当前没有正在生成的回答')
+    return
+  }
+  try {
+    await stopQuestion(currentTaskId.value)
+    sending.value = false
+    currentTaskId.value = null
+  } catch (error) {
+    ElMessage.error('停止失败')
   }
 }
 

@@ -15,6 +15,11 @@ import java.util.List;
 public class ChatResponseVO {
 
     /**
+     * 任务ID，用于中断流式响应
+     */
+    private String taskId;
+
+    /**
      * 回答内容
      */
     private String content;

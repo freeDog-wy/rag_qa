@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
 import site.elseif.rag_qa.common.service.LLMService;
 import site.elseif.rag_qa.common.utils.SecurityUtils;
 import site.elseif.rag_qa.modules.knowledge.service.KnowledgeBaseService;
@@ -28,6 +29,9 @@ import site.elseif.rag_qa.modules.retrieval.vo.RetrievalResultVO;
 import jakarta.annotation.Resource;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 聊天服务实现类
@@ -51,6 +55,12 @@ public class ChatServiceImpl implements ChatService {
 
     @Resource
     private ObjectMapper objectMapper;
+
+    /**
+     * 流式任务注册表：taskId -> Sinks.Many<Void>
+     * 用于管理进行中的流式响应，支持用户中断
+     */
+    private final Map<String, Sinks.Many<Void>> streamRegistry = new ConcurrentHashMap<>();
 
     /**
      * 系统提示词
@@ -86,8 +96,16 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public Flux<ChatResponseVO> streamChat(ChatRequestDTO request, Long userId) {
+        // 生成任务ID
+        String taskId = UUID.randomUUID().toString();
+
+        // 创建中断信号 Sink
+        Sinks.Many<Void> stopSignal = Sinks.many().multicast().onBackpressureBuffer();
+        streamRegistry.put(taskId, stopSignal);
+
         // 检查权限
         if (!knowledgeBaseService.checkPermission(request.getKnowledgeBaseId(), userId, 4)) {
+            streamRegistry.remove(taskId);
             return Flux.error(new RuntimeException("没有权限访问该知识库"));
         }
 
@@ -99,6 +117,7 @@ public class ChatServiceImpl implements ChatService {
                 // 校验会话权限
                 chatSessionService.checkSessionPermission(sessionId, userId);
             } catch (NumberFormatException e) {
+                streamRegistry.remove(taskId);
                 return Flux.error(new RuntimeException("无效的会话ID"));
             }
         } else {
@@ -119,7 +138,8 @@ public class ChatServiceImpl implements ChatService {
             saveMessage(sessionId, userId, "assistant", "抱歉，知识库中没有相关信息，无法回答您的问题。", null, request.getModel(), 0, 0, 0, 0L);
             // 更新会话最后消息时间
             updateSessionLastMessageTime(sessionId);
-            return Flux.just(new ChatResponseVO("抱歉，知识库中没有相关信息，无法回答您的问题。", null, true));
+            streamRegistry.remove(taskId);
+            return Flux.just(new ChatResponseVO(taskId, "抱歉，知识库中没有相关信息，无法回答您的问题。", null, true));
         }
 
         // 构建带历史上下文的提示词
@@ -136,10 +156,16 @@ public class ChatServiceImpl implements ChatService {
         final String finalModel = request.getModel();
         final List<RetrievalResultVO> finalReferences = references;
         final StringBuilder fullAnswer = new StringBuilder();
-        return llmService.streamChat(SYSTEM_PROMPT, userPrompt, request.getModel())
+
+        // 第一个事件：发送 taskId
+        Flux<ChatResponseVO> taskIdEvent = Flux.just(new ChatResponseVO(taskId, "", null, false));
+
+        // 主数据流：LLM 输出
+        Flux<ChatResponseVO> contentStream = llmService.streamChat(SYSTEM_PROMPT, userPrompt, request.getModel())
                 .doOnNext(content -> fullAnswer.append(content))
-                .map(content -> new ChatResponseVO(content, null, false))
-                .concatWith(Mono.just(new ChatResponseVO("", references, true)))
+                .map(content -> new ChatResponseVO(taskId, content, null, false))
+                .takeUntilOther(stopSignal.asFlux())
+                .concatWith(Mono.just(new ChatResponseVO(taskId, "", references, true)))
                 .doOnComplete(() -> {
                     // 流式结束后，保存助手回答
                     long latency = System.currentTimeMillis() - startTime;
@@ -148,7 +174,32 @@ public class ChatServiceImpl implements ChatService {
                     updateSessionLastMessageTime(finalSessionId);
                     // 清除历史缓存
                     clearHistoryCache(finalSessionId);
+                    // 清理注册表
+                    streamRegistry.remove(taskId);
+                })
+                .doOnCancel(() -> {
+                    // 用户中断时，保存已生成的部分回答
+                    log.info("流式响应被中断，taskId: {}, 已生成内容长度: {}", taskId, fullAnswer.length());
+                    long latency = System.currentTimeMillis() - startTime;
+                    if (fullAnswer.length() > 0) {
+                        saveMessage(finalSessionId, userId, "assistant", fullAnswer.toString() + "\n\n[回答已被用户中断]", finalReferences, finalModel, 0, 0, 0, latency);
+                    }
+                    updateSessionLastMessageTime(finalSessionId);
+                    clearHistoryCache(finalSessionId);
+                    streamRegistry.remove(taskId);
                 });
+
+        return Flux.concat(taskIdEvent, contentStream);
+    }
+
+    @Override
+    public void stopStream(String taskId) {
+        Sinks.Many<Void> sink = streamRegistry.remove(taskId);
+        if (sink != null) {
+            log.info("触发流式中断，taskId: {}", taskId);
+            // sink.tryEmitEmpty();
+            sink.tryEmitComplete();
+        }
     }
 
     @Override
@@ -188,7 +239,7 @@ public class ChatServiceImpl implements ChatService {
             updateSessionLastMessageTime(sessionId);
             // 清除历史缓存
             clearHistoryCache(sessionId);
-            return new ChatResponseVO("抱歉，知识库中没有相关信息，无法回答您的问题。", null, true);
+            return new ChatResponseVO(0, "抱歉，知识库中没有相关信息，无法回答您的问题。", null, true);
         }
 
         // 构建带历史上下文的提示词
@@ -215,7 +266,7 @@ public class ChatServiceImpl implements ChatService {
         // 清除历史缓存
         clearHistoryCache(sessionId);
 
-        return new ChatResponseVO(answer, references, true);
+        return new ChatResponseVO(0, answer, references, true);
     }
 
     @Override

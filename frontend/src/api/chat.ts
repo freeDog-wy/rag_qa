@@ -53,3 +53,10 @@ export function sendQuestionNonStream(params: {
 }) {
   return request.post('/chat', params)
 }
+
+/**
+ * 停止流式响应
+ */
+export function stopQuestion(taskId: string) {
+  return request.post('/chat/stop', { taskId })
+}
