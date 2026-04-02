@@ -135,6 +135,8 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
         if (!knowledgeBaseService.checkPermission(document.getKnowledgeBaseId(), userId, 3)) {
             throw new RuntimeException("没有权限删除该文档");
         }
+        // 删除数据库记录
+        baseMapper.deleteById(id);
         // 删除MinIO文件
         minioService.deleteFile(document.getFilePath());
         // 删除ES中的分片数据
@@ -144,9 +146,6 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
             // TODO Auto-generated catch block
             e.printStackTrace();
         }
-        // 删除数据库记录
-        baseMapper.deleteById(id);
-        
     }
 
     @Override
