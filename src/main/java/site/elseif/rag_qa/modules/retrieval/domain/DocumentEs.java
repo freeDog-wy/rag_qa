@@ -2,8 +2,6 @@ package site.elseif.rag_qa.modules.retrieval.domain;
 
 import lombok.Data;
 
-import java.util.List;
-
 /**
  * ES文档实体类
  */

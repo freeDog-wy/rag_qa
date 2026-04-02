@@ -65,7 +65,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(loginDTO.getUsername(), loginDTO.getPassword())
         );
-        System.out.println("authentied");
         // 获取用户信息
         SecurityUser securityUser = (SecurityUser) authentication.getPrincipal();
         User user = baseMapper.selectById(securityUser.getUserId());
