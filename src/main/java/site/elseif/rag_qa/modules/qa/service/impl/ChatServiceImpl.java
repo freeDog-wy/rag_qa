@@ -239,7 +239,7 @@ public class ChatServiceImpl implements ChatService {
             updateSessionLastMessageTime(sessionId);
             // 清除历史缓存
             clearHistoryCache(sessionId);
-            return new ChatResponseVO(0, "抱歉，知识库中没有相关信息，无法回答您的问题。", null, true);
+            return new ChatResponseVO("0", "抱歉，知识库中没有相关信息，无法回答您的问题。", null, true);
         }
 
         // 构建带历史上下文的提示词
@@ -266,7 +266,7 @@ public class ChatServiceImpl implements ChatService {
         // 清除历史缓存
         clearHistoryCache(sessionId);
 
-        return new ChatResponseVO(0, answer, references, true);
+        return new ChatResponseVO("0", answer, references, true);
     }
 
     @Override
