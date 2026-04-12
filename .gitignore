@@ -3,6 +3,16 @@ src/main/resources/application-dev.yml
 src/main/resources/application-local.yml
 .workbuddy
 .claude
+.env
+
+rag-retrieval-benchmark/.venv
+rag-retrieval-benchmark/.env
+rag-retrieval-benchmark/data/raw/*
+rag-retrieval-benchmark/data/processed/*
+rag-retrieval-benchmark/data/kb_docs.json
+rag-retrieval-benchmark/results/
+
+**/__pycache__/
 
 HELP.md
 target/

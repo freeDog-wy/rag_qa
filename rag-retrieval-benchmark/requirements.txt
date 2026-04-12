@@ -1,0 +1,36 @@
+# 基础依赖
+numpy>=1.24.0
+pandas>=2.0.0
+tqdm>=4.65.0
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# 数据集相关
+datasets>=2.14.0
+huggingface-hub>=0.16.0
+
+# 检索与向量化
+elasticsearch==8.19.0
+rank-bm25>=0.2.2
+sentence-transformers>=2.2.2
+
+# AI服务SDK
+zhipuai>=2.0.0
+
+# 评估相关
+scikit-learn>=1.3.0
+nltk>=3.8
+jieba>=0.42.1
+
+# 可视化
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.15.0
+jinja2>=3.1.0
+
+# 工具类
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+loguru>=0.7.0
+requests>=2.31.0
+click>=8.0.0
